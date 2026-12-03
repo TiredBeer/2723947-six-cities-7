@@ -14,6 +14,10 @@ const scrypt = promisify(scryptCallback);
 export class DefaultUserService implements UserService {
   constructor(@inject(Component.UserModel) private readonly model: UserModel) {}
 
+  public async exists(id: string): Promise<boolean> {
+    return Boolean(await this.model.exists({_id: id}));
+  }
+
   public async findById(id: string): Promise<UserDocument | null> {
     return this.model.findById(id).exec();
   }

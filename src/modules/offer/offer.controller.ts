@@ -1,10 +1,9 @@
 import {Request, Response} from 'express';
-import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
 import {Component} from '../../shared/di/component.js';
 import {Controller} from '../../shared/http/controller.js';
-import {HttpError} from '../../shared/http/http-error.js';
 import {ValidateDto} from '../../shared/http/middleware/validate-dto.js';
+import {RequireDocument, requireDocumentResult} from '../../shared/http/middleware/require-document.js';
 import {ValidateObjectId} from '../../shared/http/middleware/validate-object-id.js';
 import {RequestAuth} from '../../shared/http/request-auth.js';
 import {OfferBodyDto, toOfferUpdate} from './dto/offer-body.dto.js';
@@ -20,12 +19,13 @@ export class OfferController extends Controller {
   ) {
     super('/offers');
     const offerId = new ValidateObjectId('offerId');
+    const offerExists = new RequireDocument(offers, 'offerId', 'Предложение не найдено');
     this.addRoute({path: '/', method: 'get', middleware: [new ValidateDto(OfferListQuery, 'query')], handler: this.index});
     this.addRoute({path: '/', method: 'post', middleware: [new ValidateDto(OfferBodyDto)], handler: this.create});
     this.addRoute({path: '/premium', method: 'get', middleware: [new ValidateDto(PremiumOfferQuery, 'query')], handler: this.premium});
-    this.addRoute({path: '/:offerId', method: 'get', middleware: [offerId], handler: this.show});
-    this.addRoute({path: '/:offerId', method: 'patch', middleware: [offerId, new ValidateDto(OfferBodyDto, 'body', true)], handler: this.update});
-    this.addRoute({path: '/:offerId', method: 'delete', middleware: [offerId], handler: this.delete});
+    this.addRoute({path: '/:offerId', method: 'get', middleware: [offerId, offerExists], handler: this.show});
+    this.addRoute({path: '/:offerId', method: 'patch', middleware: [offerId, new ValidateDto(OfferBodyDto, 'body', true), offerExists], handler: this.update});
+    this.addRoute({path: '/:offerId', method: 'delete', middleware: [offerId, offerExists], handler: this.delete});
   }
 
   private async index(request: Request, response: Response): Promise<void> {
@@ -43,10 +43,7 @@ export class OfferController extends Controller {
   private async show(request: Request, response: Response): Promise<void> {
     const user = await this.auth.optionalUser(request);
     const offer = await this.offers.findById(request.params.offerId, user?.id);
-    if (!offer) {
-      throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено');
-    }
-    this.ok(response, toOfferResponse(offer, request));
+    this.ok(response, toOfferResponse(requireDocumentResult(offer, 'Предложение не найдено'), request));
   }
 
   private async create(request: Request, response: Response): Promise<void> {
@@ -60,17 +57,12 @@ export class OfferController extends Controller {
     const user = await this.auth.optionalUser(request);
     const dto = toOfferUpdate(request.body as Partial<OfferBodyDto>);
     const offer = await this.offers.updateById(request.params.offerId, dto, undefined, user?.id);
-    if (!offer) {
-      throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено');
-    }
-    this.ok(response, toOfferResponse(offer, request));
+    this.ok(response, toOfferResponse(requireDocumentResult(offer, 'Предложение не найдено'), request));
   }
 
   private async delete(request: Request, response: Response): Promise<void> {
     await this.auth.optionalUser(request);
-    if (!await this.offers.deleteById(request.params.offerId)) {
-      throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено');
-    }
+    requireDocumentResult(await this.offers.deleteById(request.params.offerId), 'Предложение не найдено');
     this.noContent(response);
   }
 }

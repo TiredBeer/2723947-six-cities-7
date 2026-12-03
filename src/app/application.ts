@@ -3,7 +3,6 @@ import {fileURLToPath} from 'node:url';
 import express from 'express';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
-import {AVATAR_DIRECTORY} from '../modules/user/user.controller.js';
 import {Config} from '../shared/config/config.interface.js';
 import {Database} from '../shared/database/database.interface.js';
 import {Component} from '../shared/di/component.js';
@@ -36,7 +35,9 @@ export class Application {
     this.app.get('/static/avatars/default-avatar.jpg', (_request, response) => {
       response.sendFile(defaultAvatar);
     });
-    this.app.use('/static/avatars', express.static(AVATAR_DIRECTORY));
+    this.app.use('/static/avatars', express.static(this.config.get('UPLOAD_DIRECTORY'), {index: false, setHeaders: (response) => {
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+    }}));
   }
 
   public async init(): Promise<void> {

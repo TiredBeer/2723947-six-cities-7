@@ -3,6 +3,7 @@ import {UpdateUserDto} from './dto/update-user.dto.js';
 import {UserDocument} from './user.model.js';
 
 export interface UserService {
+  exists(id: string): Promise<boolean>;
   findById(id: string): Promise<UserDocument | null>;
   findByEmail(email: string): Promise<UserDocument | null>;
   create(user: CreateUserDto): Promise<UserDocument>;

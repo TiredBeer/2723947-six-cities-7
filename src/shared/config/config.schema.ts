@@ -19,6 +19,16 @@ export const configSchema: convict.Schema<AppConfig> = {
     env: 'MONGODB_URI',
     sensitive: true,
   },
+  UPLOAD_DIRECTORY: {
+    doc: 'Директория для пользовательских файлов',
+    format: (value: unknown): void => {
+      if (typeof value !== 'string' || value.trim().length === 0 || value.includes('\0')) {
+        throw new Error('UPLOAD_DIRECTORY должна содержать путь к директории');
+      }
+    },
+    default: null,
+    env: 'UPLOAD_DIRECTORY',
+  },
   SALT: {
     doc: 'Соль для хеширования паролей',
     format: (value: unknown): void => {

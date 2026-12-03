@@ -3,7 +3,9 @@ import {inject, injectable} from 'inversify';
 import {Component} from '../../shared/di/component.js';
 import {Controller} from '../../shared/http/controller.js';
 import {ValidateDto} from '../../shared/http/middleware/validate-dto.js';
+import {RequireDocument} from '../../shared/http/middleware/require-document.js';
 import {ValidateObjectId} from '../../shared/http/middleware/validate-object-id.js';
+import {OfferService} from '../offer/offer-service.interface.js';
 import {RequestAuth} from '../../shared/http/request-auth.js';
 import {CommentService} from './comment-service.interface.js';
 import {toCommentResponse} from './comment.response.js';
@@ -13,12 +15,14 @@ import {CreateCommentBodyDto} from './dto/create-comment.dto.js';
 export class CommentController extends Controller {
   constructor(
     @inject(Component.CommentService) private readonly comments: CommentService,
+    @inject(Component.OfferService) offers: OfferService,
     @inject(Component.RequestAuth) private readonly auth: RequestAuth,
   ) {
     super('/offers');
     const offerId = new ValidateObjectId('offerId');
-    this.addRoute({path: '/:offerId/comments', method: 'get', middleware: [offerId], handler: this.index});
-    this.addRoute({path: '/:offerId/comments', method: 'post', middleware: [offerId, new ValidateDto(CreateCommentBodyDto)], handler: this.create});
+    const offerExists = new RequireDocument(offers, 'offerId', 'Предложение не найдено');
+    this.addRoute({path: '/:offerId/comments', method: 'get', middleware: [offerId, offerExists], handler: this.index});
+    this.addRoute({path: '/:offerId/comments', method: 'post', middleware: [offerId, new ValidateDto(CreateCommentBodyDto), offerExists], handler: this.create});
   }
 
   private async index(request: Request, response: Response): Promise<void> {

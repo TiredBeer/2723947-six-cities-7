@@ -2,6 +2,7 @@ export type AppConfig = {
   PORT: number;
   MONGODB_URI: string;
   SALT: string;
+  UPLOAD_DIRECTORY: string;
 };
 
 export interface Config {
