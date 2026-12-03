@@ -235,3 +235,7 @@ npm exec --yes --package=@redocly/cli@1.34.5 -- redocly lint specification/speci
 ### Читаемые логи
 
 `npm run start:pretty` собирает и запускает приложение, направляя JSON-логи pino в pino-pretty. Код ошибки приложения сохраняется благодаря `pipefail`. pino-pretty установлен только как зависимость разработки.
+
+## Веб-клиент
+
+Фронтенд HTML Academy находится в `frontend`. Для запуска клиента и списка его запросов см. [frontend/Readme.md](frontend/Readme.md).
