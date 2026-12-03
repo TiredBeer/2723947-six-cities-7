@@ -19,6 +19,17 @@ export const configSchema: convict.Schema<AppConfig> = {
     env: 'MONGODB_URI',
     sensitive: true,
   },
+  CORS_ORIGIN: {
+    doc: 'Origin клиента для CORS',
+    format: (value: string): void => {
+      const url = new URL(value);
+      if (!['http:', 'https:'].includes(url.protocol) || url.origin !== value) {
+        throw new Error('Ожидается HTTP(S) origin без пути');
+      }
+    },
+    default: null,
+    env: 'CORS_ORIGIN',
+  },
   UPLOAD_DIRECTORY: {
     doc: 'Директория для пользовательских файлов',
     format: (value: unknown): void => {

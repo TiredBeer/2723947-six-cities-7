@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import chalk from 'chalk';
+import {config as loadEnv} from 'dotenv';
 import {ImportOffers} from './import-offers.js';
 import {Component} from './shared/di/component.js';
 import {container} from './shared/di/container.js';
@@ -16,7 +17,7 @@ function printHelp(): void {
   console.log(chalk.dim('Использование: npm run cli -- --<command> [аргументы]'));
   console.log(`${chalk.green('--help')}                         показать справку`);
   console.log(`${chalk.green('--version')}                      показать версию из package.json`);
-  console.log(`${chalk.green('--import <path> <mongodb-uri>')}  сохранить предложения из TSV в MongoDB`);
+  console.log(`${chalk.green('--import <path> [mongodb-uri]')}  сохранить предложения из TSV в MongoDB`);
   console.log(`${chalk.green('--generate <n> <path> <url>')}     сгенерировать TSV из данных JSON-сервера`);
 }
 
@@ -33,10 +34,16 @@ async function main(): Promise<void> {
       return;
     }
     case '--import': {
-      if (args.length !== 2 || !/^mongodb(?:\+srv)?:\/\//.test(args[1])) {
-        throw new Error('Укажите путь к TSV-файлу и URI MongoDB: --import <path> <mongodb-uri>');
+      const [path, uriArgument] = args;
+      if (!path || args.length > 2) {
+        throw new Error('Укажите путь: --import <path> [mongodb-uri]');
       }
-      await container.get<ImportOffers>(Component.ImportOffers).execute(args[0], args[1]);
+      loadEnv();
+      const uri = uriArgument ?? process.env.MONGODB_URI;
+      if (!uri || !/^mongodb(?:\+srv)?:\/\/\S+$/.test(uri)) {
+        throw new Error('Укажите валидный URI MongoDB аргументом или через MONGODB_URI');
+      }
+      await container.get<ImportOffers>(Component.ImportOffers).execute(path, uri);
       return;
     }
     case '--generate': {

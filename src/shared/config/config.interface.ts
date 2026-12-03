@@ -3,6 +3,7 @@ export type AppConfig = {
   MONGODB_URI: string;
   SALT: string;
   UPLOAD_DIRECTORY: string;
+  CORS_ORIGIN: string;
 };
 
 export interface Config {

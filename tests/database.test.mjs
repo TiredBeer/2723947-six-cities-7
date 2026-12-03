@@ -20,9 +20,9 @@ test('connection errors are logged without exposing the URI or credentials', asy
   assert.ok(messages.every((message) => !/secret|password|host/.test(message)));
 });
 
-function cli(args) {
+function cli(args, env = process.env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['dist/cli.js', ...args]);
+    const child = spawn(process.execPath, ['dist/cli.js', ...args], {env});
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => { stdout += chunk; });
@@ -74,7 +74,9 @@ test('MongoDB services and CLI persist users, references and timestamps and clos
     const expectedCount = rows.length - 1;
     const uniqueEmails = new Set(rows.slice(1).map((row) => row.split('\t')[14]));
     for (let attempt = 0; attempt < 2; attempt++) {
-      const result = await cli(['--import', 'mocks/offers.tsv', uri]);
+      const result = attempt === 0
+        ? await cli(['--import', 'mocks/offers.tsv'], {...process.env, MONGODB_URI: uri})
+        : await cli(['--import', 'mocks/offers.tsv', uri]);
       assert.equal(result.code, 0, result.stderr);
       assert.match(result.stdout, new RegExp(`Импортировано предложений: ${expectedCount}`));
       assert.match(result.stdout, /Соединение с MongoDB закрыто/);

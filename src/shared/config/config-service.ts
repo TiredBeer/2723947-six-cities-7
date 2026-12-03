@@ -14,7 +14,7 @@ export class ConfigService implements Config {
     try {
       this.configuration.validate({allowed: 'strict'});
     } catch {
-      throw new Error('Проверьте обязательные переменные PORT (порт), MONGODB_URI (строка подключения), SALT и UPLOAD_DIRECTORY.');
+      throw new Error('Проверьте обязательные переменные PORT (порт), MONGODB_URI (строка подключения), SALT, UPLOAD_DIRECTORY и CORS_ORIGIN.');
     }
   }
 

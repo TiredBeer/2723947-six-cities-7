@@ -12,7 +12,7 @@ import {createConnection} from 'mongoose';
 
 const entry = fileURLToPath(new URL('../dist/main.js', import.meta.url));
 const loopback = ['127', '0', '0', '1'].join('.');
-const valid = {PORT: '3000', MONGODB_URI: `mongodb://${loopback}:27017/six-cities`, SALT: 'test-secret-salt', UPLOAD_DIRECTORY: 'files/avatars'};
+const valid = {PORT: '3000', MONGODB_URI: `mongodb://${loopback}:27017/six-cities`, SALT: 'test-secret-salt', UPLOAD_DIRECTORY: 'files/avatars', CORS_ORIGIN: 'http://localhost:3001'};
 
 function environment(overrides) {
   const env = {...process.env};
@@ -58,7 +58,7 @@ test('Express implements the offer, favorite and user routes against MongoDB', {
   let exited;
   let output = '';
   try {
-    await writeFile(join(cwd, '.env'), `PORT=65535\nMONGODB_URI=${uri}\nSALT=${valid.SALT}\nUPLOAD_DIRECTORY=${valid.UPLOAD_DIRECTORY}\n`);
+    await writeFile(join(cwd, '.env'), `PORT=65535\nMONGODB_URI=${uri}\nSALT=${valid.SALT}\nUPLOAD_DIRECTORY=${valid.UPLOAD_DIRECTORY}\nCORS_ORIGIN=${valid.CORS_ORIGIN}\n`);
     child = spawn(process.execPath, [entry], {cwd, env: environment({PORT: '0'}), stdio: ['ignore', 'pipe', 'pipe']});
     exited = once(child, 'exit');
     child.stderr.on('data', (data) => { output += data; });
@@ -79,6 +79,15 @@ test('Express implements the offer, favorite and user routes against MongoDB', {
     assert.ok(port > 0 && port !== 65535);
 
     const base = `http://${loopback}:${port}`;
+    const preflight = await fetch(base + '/offers', {
+      method: 'OPTIONS',
+      headers: {Origin: valid.CORS_ORIGIN, 'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'authorization,content-type'},
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), valid.CORS_ORIGIN);
+    assert.match(preflight.headers.get('Access-Control-Allow-Headers'), /authorization/i);
+
     async function request(path, status, {method = 'GET', token, data, form} = {}) {
       const headers = token ? {Authorization: `Bearer ${token}`} : {};
       if (data !== undefined) {
