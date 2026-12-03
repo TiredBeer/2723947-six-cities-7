@@ -21,3 +21,6 @@ coverage
 !.env.example
 
 /uploads/
+
+/logs/*
+!/logs/.gitkeep

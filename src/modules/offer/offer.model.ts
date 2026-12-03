@@ -1,13 +1,10 @@
-import {Connection, HydratedDocument, Model, Schema} from 'mongoose';
+import {Connection, Model, Schema} from 'mongoose';
 import {AMENITIES, CITIES, HOUSING_TYPES} from '../../types.js';
 import {OfferEntity} from './offer.entity.js';
 
-export type OfferRecord = OfferEntity;
+export type OfferModel = Model<OfferEntity>;
 
-export type OfferDocument = HydratedDocument<OfferRecord>;
-export type OfferModel = Model<OfferRecord>;
-
-const offerSchema = new Schema<OfferRecord>({
+const OFFER_SCHEMA = new Schema<OfferEntity>({
   title: {type: String, required: true},
   description: {type: String, required: true},
   publicationDate: {type: Date, required: true},
@@ -30,9 +27,9 @@ const offerSchema = new Schema<OfferRecord>({
   },
 }, {timestamps: true, collection: 'offers', bufferCommands: false});
 
-offerSchema.index({publicationDate: -1, _id: -1});
-offerSchema.index({city: 1, isPremium: 1, publicationDate: -1, _id: -1});
+OFFER_SCHEMA.index({publicationDate: -1, _id: -1});
+OFFER_SCHEMA.index({city: 1, isPremium: 1, publicationDate: -1, _id: -1});
 
 export function createOfferModel(connection: Connection): OfferModel {
-  return connection.model<OfferRecord>('Offer', offerSchema);
+  return connection.model<OfferEntity>('Offer', OFFER_SCHEMA);
 }

@@ -10,7 +10,7 @@ import {Component} from './shared/di/component.js';
 import {container} from './shared/di/container.js';
 import {generateOffers} from './offer-generator.js';
 
-const packagePath = resolve(dirname(fileURLToPath(import.meta.url)), '../package.json');
+const PACKAGE_PATH = resolve(dirname(fileURLToPath(import.meta.url)), '../package.json');
 
 function printHelp(): void {
   console.log(chalk.cyan('Программа для подготовки данных для REST API сервера.'));
@@ -29,7 +29,7 @@ async function main(): Promise<void> {
       printHelp();
       return;
     case '--version': {
-      const {version} = JSON.parse(readFileSync(packagePath, 'utf8')) as {version: string};
+      const {version} = JSON.parse(readFileSync(PACKAGE_PATH, 'utf8')) as {version: string};
       console.log(chalk.green(version));
       return;
     }
@@ -60,7 +60,9 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error: Error) => {
-  console.error(chalk.red(`Ошибка: ${error.message}`));
+try {
+  await main();
+} catch (error) {
+  console.error(chalk.red(`Ошибка: ${error instanceof Error ? error.message : 'Неизвестная ошибка'}`));
   process.exitCode = 1;
-});
+}

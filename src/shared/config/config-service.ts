@@ -2,7 +2,7 @@ import convict from 'convict';
 import {config as loadEnv} from 'dotenv';
 import {injectable} from 'inversify';
 import {AppConfig, Config} from './config.interface.js';
-import {configSchema} from './config.schema.js';
+import {CONFIG_SCHEMA} from './config.schema.js';
 
 @injectable()
 export class ConfigService implements Config {
@@ -10,11 +10,11 @@ export class ConfigService implements Config {
 
   constructor() {
     loadEnv();
-    this.configuration = convict(configSchema);
+    this.configuration = convict(CONFIG_SCHEMA);
     try {
       this.configuration.validate({allowed: 'strict'});
     } catch {
-      throw new Error('Проверьте обязательные переменные PORT (порт), MONGODB_URI (строка подключения), SALT, UPLOAD_DIRECTORY и CORS_ORIGIN.');
+      throw new Error('Проверьте обязательные переменные PORT (порт), MONGODB_URI (строка подключения), UPLOAD_DIRECTORY и CORS_ORIGIN.');
     }
   }
 

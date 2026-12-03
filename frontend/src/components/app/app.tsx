@@ -1,4 +1,4 @@
-import { unstable_HistoryRouter as HistoryRouter, Routes, Route } from 'react-router-dom';
+import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } from 'react-router-dom';
 import 'react-toastify/dist/ReactToastify.css';
 
 import Main from '../../pages/main/main';
@@ -11,12 +11,10 @@ import EditOffer from '../../pages/edit-offer/edit-offer';
 import NotFound from '../../pages/not-found/not-found';
 import PrivateRoute from '../private-route/private-route';
 import { AppRoute, AuthorizationStatus } from '../../const';
-import history from '../../history';
 import Header from '../header/header';
 
-const App = (): JSX.Element => (
-  <HistoryRouter history={history}>
-    <Routes>
+export const router = createBrowserRouter(createRoutesFromElements(
+  <>
       <Route element={<Header />}>
         <Route index element={<Main />} />
         <Route path={`${AppRoute.Property}/:id`} element={<Property />} />
@@ -62,8 +60,9 @@ const App = (): JSX.Element => (
         />
       </Route>
       <Route path="*" element={<NotFound />} />
-    </Routes>
-  </HistoryRouter>
-);
+  </>
+));
+
+const App = (): JSX.Element => <RouterProvider router={router} />;
 
 export default App;

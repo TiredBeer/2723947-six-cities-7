@@ -1,12 +1,10 @@
 import {Connection, HydratedDocument, Model, Schema} from 'mongoose';
 import {UserEntity} from './user.entity.js';
 
-export type UserRecord = UserEntity;
+export type UserDocument = HydratedDocument<UserEntity>;
+export type UserModel = Model<UserEntity>;
 
-export type UserDocument = HydratedDocument<UserRecord>;
-export type UserModel = Model<UserRecord>;
-
-const userSchema = new Schema<UserRecord>({
+const USER_SCHEMA = new Schema<UserEntity>({
   name: {type: String, required: true},
   email: {type: String, required: true, unique: true},
   avatarPath: {type: String, default: 'default-avatar.png'},
@@ -15,5 +13,5 @@ const userSchema = new Schema<UserRecord>({
 }, {timestamps: true, collection: 'users', bufferCommands: false});
 
 export function createUserModel(connection: Connection): UserModel {
-  return connection.model<UserRecord>('User', userSchema);
+  return connection.model<UserEntity>('User', USER_SCHEMA);
 }

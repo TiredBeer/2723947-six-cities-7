@@ -13,7 +13,7 @@ const SERVICE_STATUS = {
   UNAUTHORIZED: StatusCodes.UNAUTHORIZED,
 };
 
-function clientError(error: unknown): HttpError | undefined {
+function getClientError(error: unknown): HttpError | undefined {
   if (error instanceof HttpError && error.status < 500) {
     return error;
   }
@@ -43,7 +43,7 @@ export class ExceptionFilter {
   constructor(@inject(Component.Logger) private readonly logger: Logger) {}
 
   public readonly handle: ErrorRequestHandler = (error: unknown, request, response, next): void => {
-    const failure = clientError(error);
+    const failure = getClientError(error);
     const status = failure?.status ?? StatusCodes.INTERNAL_SERVER_ERROR;
     const errorName = error instanceof Error ? error.name : 'UnknownError';
     const log = `${request.method} ${status}: ${errorName}`;

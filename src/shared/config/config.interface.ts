@@ -1,7 +1,6 @@
 export type AppConfig = {
   PORT: number;
   MONGODB_URI: string;
-  SALT: string;
   UPLOAD_DIRECTORY: string;
   CORS_ORIGIN: string;
 };

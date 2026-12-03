@@ -12,7 +12,7 @@ import {createConnection} from 'mongoose';
 
 const entry = fileURLToPath(new URL('../dist/main.js', import.meta.url));
 const loopback = ['127', '0', '0', '1'].join('.');
-const valid = {PORT: '3000', MONGODB_URI: `mongodb://${loopback}:27017/six-cities`, SALT: 'test-secret-salt', UPLOAD_DIRECTORY: 'files/avatars', CORS_ORIGIN: 'http://localhost:3001'};
+const valid = {PORT: '3000', MONGODB_URI: `mongodb://${loopback}:27017/six-cities`, UPLOAD_DIRECTORY: 'files/avatars', CORS_ORIGIN: 'http://localhost:3001'};
 
 function environment(overrides) {
   const env = {...process.env};
@@ -27,7 +27,7 @@ test('application rejects missing and invalid configuration without leaking valu
   try {
     const invalid = [
       ...Object.keys(valid).map((key) => ({[key]: undefined})),
-      {PORT: 'wrong'}, {PORT: '65536'}, {MONGODB_URI: 'localhost'}, {SALT: '  '},
+      {PORT: 'wrong'}, {PORT: '65536'}, {MONGODB_URI: 'localhost'}, {UPLOAD_DIRECTORY: '  '}, {CORS_ORIGIN: 'invalid'},
     ];
     for (const overrides of invalid) {
       const env = environment({...valid, ...overrides});
@@ -40,7 +40,7 @@ test('application rejects missing and invalid configuration without leaking valu
       assert.equal(result.status, 1, JSON.stringify(overrides));
       assert.match(result.stdout, /Проверьте обязательные переменные/);
       assert.doesNotMatch(result.stdout, /Приложение инициализировано/);
-      assert.ok(!result.stdout.includes(valid.SALT) && !result.stdout.includes(valid.MONGODB_URI));
+      assert.ok(!result.stdout.includes(valid.MONGODB_URI));
     }
   } finally {
     await rm(cwd, {recursive: true, force: true});
@@ -58,7 +58,7 @@ test('Express implements the offer, favorite and user routes against MongoDB', {
   let exited;
   let output = '';
   try {
-    await writeFile(join(cwd, '.env'), `PORT=65535\nMONGODB_URI=${uri}\nSALT=${valid.SALT}\nUPLOAD_DIRECTORY=${valid.UPLOAD_DIRECTORY}\nCORS_ORIGIN=${valid.CORS_ORIGIN}\n`);
+    await writeFile(join(cwd, '.env'), `PORT=65535\nMONGODB_URI=${uri}\nUPLOAD_DIRECTORY=${valid.UPLOAD_DIRECTORY}\nCORS_ORIGIN=${valid.CORS_ORIGIN}\n`);
     child = spawn(process.execPath, [entry], {cwd, env: environment({PORT: '0'}), stdio: ['ignore', 'pipe', 'pipe']});
     exited = once(child, 'exit');
     child.stderr.on('data', (data) => { output += data; });
@@ -239,7 +239,15 @@ test('Express implements the offer, favorite and user routes against MongoDB', {
     const malformed = await fetch(base + '/users/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{'});
     assert.equal(malformed.status, 400);
     assert.equal(typeof (await malformed.json()).message, 'string');
-    assert.ok(!output.includes(valid.SALT) && !output.includes(uri.toString()));
+    const malformedUpload = await fetch(base + '/users/avatar', {
+      method: 'POST',
+      headers: {Authorization: `Bearer ${guestToken}`, 'Content-Type': 'multipart/form-data; boundary=broken'},
+      body: '--broken',
+    });
+    assert.equal(malformedUpload.status, 400);
+    assert.equal(typeof (await malformedUpload.json()).message, 'string');
+
+    assert.ok(!output.includes(uri.toString()));
   } finally {
     if (child && child.exitCode === null && child.signalCode === null) {
       child.kill();

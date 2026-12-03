@@ -24,12 +24,15 @@ export class ValidateDto implements Middleware {
 
   public readonly execute: RequestHandler = (request, _response, next) => {
     const input: unknown = request[this.source];
-    if (typeof input !== 'object' || input === null || Array.isArray(input) ||
-      (this.partial && Object.keys(input).length === 0)) {
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) {
       next(new HttpError(StatusCodes.BAD_REQUEST, 'Ожидается объект с данными'));
       return;
     }
     const dto = plainToInstance(this.dto, input);
+    if (this.partial && Object.keys(dto).length === 0) {
+      next(new HttpError(StatusCodes.BAD_REQUEST, 'Передайте хотя бы одно изменяемое поле'));
+      return;
+    }
     const errors = validateSync(dto, {
       whitelist: true,
       forbidNonWhitelisted: true,

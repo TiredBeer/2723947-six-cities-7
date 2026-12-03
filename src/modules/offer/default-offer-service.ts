@@ -18,8 +18,9 @@ const EDITABLE_FIELDS = ['title', 'description', 'publicationDate', 'city', 'pre
 const SUMMARY_FIELDS = '_id title price housingType publicationDate city previewImage isPremium rating commentsCount';
 export const PUBLIC_USER_FIELDS = '_id name email avatarPath type';
 
-function editableData(dto: UpdateOfferDto): UpdateOfferDto {
-  return Object.fromEntries(EDITABLE_FIELDS.filter((key) => dto[key] !== undefined).map((key) => [key, dto[key]]));
+function pickEditableFields(dto: UpdateOfferDto): UpdateOfferDto {
+  const entries = EDITABLE_FIELDS.flatMap((field) => dto[field] === undefined ? [] : [[field, dto[field]]]);
+  return Object.fromEntries(entries);
 }
 
 @injectable()
@@ -31,7 +32,7 @@ export class DefaultOfferService implements OfferService {
     @inject(Component.UserService) private readonly users: UserService,
   ) {}
 
-  private async favoriteIds(userId: string | undefined, ids: Types.ObjectId[]): Promise<Set<string>> {
+  private async findFavoriteIds(userId: string | undefined, ids: Types.ObjectId[]): Promise<Set<string>> {
     if (!userId || ids.length === 0) {
       return new Set();
     }
@@ -45,7 +46,7 @@ export class DefaultOfferService implements OfferService {
       query.limit(limit);
     }
     const offers = await query.lean().exec();
-    const favorites = await this.favoriteIds(userId, offers.map((offer) => offer._id));
+    const favorites = await this.findFavoriteIds(userId, offers.map((offer) => offer._id));
     return offers.map((offer) => ({...offer, isFavorite: favorites.has(offer._id.toString())}));
   }
 
@@ -58,7 +59,7 @@ export class DefaultOfferService implements OfferService {
     if (!offer) {
       return null;
     }
-    const favorites = await this.favoriteIds(userId, [offer._id]);
+    const favorites = await this.findFavoriteIds(userId, [offer._id]);
     return {...offer, isFavorite: favorites.has(offer._id.toString())};
   }
 
@@ -82,7 +83,7 @@ export class DefaultOfferService implements OfferService {
     if (!await this.users.findById(dto.authorId)) {
       throw new ServiceError('NOT_FOUND', 'Автор не найден');
     }
-    const created = await this.model.create({...editableData(dto), author: dto.authorId});
+    const created = await this.model.create({...pickEditableFields(dto), author: dto.authorId});
     const result = await this.findById(created.id);
     if (!result) {
       throw new ServiceError('NOT_FOUND', 'Предложение удалено');
@@ -106,7 +107,7 @@ export class DefaultOfferService implements OfferService {
       return null;
     }
     const filter = {_id: id, author: authorId};
-    const updated = await this.model.findOneAndUpdate(filter, {$set: editableData(dto)}, {new: true}).exec();
+    const updated = await this.model.findOneAndUpdate(filter, {$set: pickEditableFields(dto)}, {new: true}).exec();
     return updated ? this.findById(id, authorId) : null;
   }
 

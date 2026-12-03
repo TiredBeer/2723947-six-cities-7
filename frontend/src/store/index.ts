@@ -3,7 +3,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { createAPI } from '../api';
 import { rootReducer } from './root-reducer';
 import { fetchOffers, fetchFavoriteOffers, fetchUserStatus } from './action';
-import history from '../history';
+import { router } from '../components/app/app';
 
 const api = createAPI();
 const store = configureStore({
@@ -12,7 +12,7 @@ const store = configureStore({
     thunk: {
       extraArgument: {
         api,
-        history
+        navigate: (path: string) => router.navigate(path)
       },
     },
   }),

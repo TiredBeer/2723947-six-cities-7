@@ -1,4 +1,4 @@
-import store from '../store';
+import type store from '../store';
 
 import type { Offer, OfferSummary, Comment, City, SortName, User } from './types';
 import { AuthorizationStatus, SubmitStatus } from '../const';
