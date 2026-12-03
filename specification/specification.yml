@@ -4,10 +4,9 @@ info:
   version: 1.0.0
   description: >-
     REST API сервиса аренды жилья «Шесть городов». Даты передаются в RFC 3339. Тела запросов и ответов
-    используют JSON, а регистрация принимает multipart/form-data. На учебном этапе операции с предложениями,
-    комментариями и избранным доступны без Bearer-токена. При первой записи с участием гостя сервер создаёт
-    гостевой профиль и устанавливает cookie six_cities_guest. Избранное относится к профилю пользователя или
-    гостя. Переданный недействительный Bearer-токен на ресурсах с необязательным токеном приводит к 401.
+    используют JSON. Регистрация и загрузка аватара принимают multipart/form-data. Приватные операции требуют
+    действующий Bearer-токен. Избранное определяется для текущего пользователя. При отсутствии токена в
+    публичной выдаче isFavorite=false.
 servers:
   - url: http://localhost:3000
     description: Локальный сервер разработки
@@ -31,9 +30,11 @@ paths:
       operationId: createUser
       summary: Зарегистрировать пользователя
       description: >-
-        Email уникален: при повторении возвращается 409. Пароль хранится в виде хеша. Если аватар не загружен,
-        используется изображение по умолчанию. Гостевой домен guest.invalid зарезервирован.
-      security: []
+        Регистрация доступна анонимным клиентам. Email уникален. Пароль хранится в виде хеша. Если аватар не
+        загружен, используется изображение по умолчанию.
+      security:
+        - {}
+        - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -52,6 +53,10 @@ paths:
                 $ref: '#/components/schemas/User'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
         '415':
@@ -115,11 +120,8 @@ paths:
         - Authentication
       operationId: logout
       summary: Выйти из приложения
-      description: >-
-        При переданном действующем Bearer-токене отзывает сеанс. Запрос без токена возвращает 204, повторное
-        использование отозванного токена возвращает 401.
+      description: Отзывает текущий серверный сеанс. Отсутствующий, недействительный или отозванный токен возвращает 401.
       security:
-        - {}
         - BearerAuth: []
       responses:
         '204':
@@ -171,10 +173,9 @@ paths:
       operationId: createOffer
       summary: Создать предложение
       description: >-
-        Автор определяется по Bearer-токену или гостевому профилю. Рейтинг и количество комментариев
-        рассчитываются сервером. При ошибке валидации предложение не создаётся.
+        Создаёт предложение от имени текущего пользователя. Рейтинг и количество комментариев рассчитываются
+        сервером.
       security:
-        - {}
         - BearerAuth: []
       requestBody:
         required: true
@@ -237,11 +238,8 @@ paths:
         - Favorites
       operationId: getFavoriteOffers
       summary: Получить избранные предложения
-      description: >-
-        Возвращает избранное текущего пользователя или гостевого профиля по дате публикации по убыванию. Для
-        нового гостя список пуст.
+      description: Возвращает избранное текущего пользователя по дате публикации по убыванию.
       security:
-        - {}
         - BearerAuth: []
       responses:
         '200':
@@ -290,11 +288,8 @@ paths:
         - Offers
       operationId: updateOffer
       summary: Изменить своё предложение
-      description: >-
-        На текущем этапе обновление доступно без проверки владельца. Передаётся хотя бы одно изменяемое поле.
-        При ошибке валидации изменения не сохраняются.
+      description: Обновляет предложение текущего пользователя. Передаётся хотя бы одно изменяемое поле.
       security:
-        - {}
         - BearerAuth: []
       requestBody:
         required: true
@@ -314,6 +309,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -323,11 +320,8 @@ paths:
         - Offers
       operationId: deleteOffer
       summary: Удалить своё предложение
-      description: >-
-        На текущем этапе удаление доступно без проверки владельца. Вместе с предложением удаляются все его
-        комментарии и записи избранного.
+      description: Удаляет предложение текущего пользователя и связанные комментарии и записи избранного.
       security:
-        - {}
         - BearerAuth: []
       responses:
         '204':
@@ -336,6 +330,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -379,11 +375,9 @@ paths:
       operationId: createComment
       summary: Добавить комментарий
       description: >-
-        Автор определяется по Bearer-токену или гостевому профилю, дата назначается сервером. При успехе
-        пересчитываются количество комментариев и средний рейтинг по всем оценкам. При ошибке валидации
-        комментарий не сохраняется.
+        Добавляет комментарий от имени текущего пользователя. Сервер назначает дату и пересчитывает количество
+        комментариев и рейтинг.
       security:
-        - {}
         - BearerAuth: []
       requestBody:
         required: true
@@ -415,11 +409,8 @@ paths:
         - Favorites
       operationId: addFavorite
       summary: Добавить предложение в избранное
-      description: >-
-        Добавляет предложение в избранное текущего пользователя или гостевого профиля. Повторный запрос с тем
-        же профилем не создаёт дубликат. Возвращаемый объект имеет isFavorite=true.
+      description: Добавляет предложение в избранное текущего пользователя. Повторный запрос не создаёт дубликат.
       security:
-        - {}
         - BearerAuth: []
       responses:
         '200':
@@ -442,10 +433,9 @@ paths:
       operationId: removeFavorite
       summary: Удалить предложение из избранного
       description: >-
-        Удаляет предложение из избранного текущего пользователя или гостевого профиля. Повторный запрос
-        успешен, если предложение существует. Возвращаемый объект имеет isFavorite=false.
+        Удаляет предложение из избранного текущего пользователя. Повторный запрос успешен, если предложение
+        существует.
       security:
-        - {}
         - BearerAuth: []
       responses:
         '200':
@@ -462,20 +452,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-  /users/{userId}/avatar:
+  /users/avatar:
     post:
       tags:
         - Users
       operationId: updateAvatar
       summary: Заменить аватар
-      security: []
-      parameters:
-        - in: path
-          name: userId
-          required: true
-          description: Идентификатор пользователя.
-          schema:
-            $ref: '#/components/schemas/ObjectId'
+      security:
+        - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -500,6 +484,8 @@ paths:
                 $ref: '#/components/schemas/User'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Пользователь не найден.
           content:
@@ -510,6 +496,7 @@ paths:
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/InternalError'
+      description: Обновляет аватар текущего пользователя. Идентификатор берётся из сеанса.
 components:
   securitySchemes:
     BearerAuth:
@@ -767,8 +754,8 @@ components:
         coordinates:
           $ref: '#/components/schemas/Coordinates'
       description: >-
-        Все поля обязательны. Автор определяется по токену или гостевому профилю. Рейтинг, количество
-        комментариев и признак избранного формируются сервером.
+        Все поля обязательны. Автор определяется по токену. Рейтинг, количество комментариев и признак
+        избранного формируются сервером.
     UpdateOffer:
       type: object
       additionalProperties: false
@@ -895,7 +882,7 @@ components:
         isFavorite:
           type: boolean
           readOnly: true
-          description: Принадлежность избранному текущего профиля. Для клиента без определённого профиля — false.
+          description: Принадлежность избранному текущего пользователя. Для анонимного клиента значение false.
           example: false
         publicationDate:
           type: string
@@ -1049,7 +1036,7 @@ components:
         isFavorite:
           type: boolean
           readOnly: true
-          description: Принадлежность избранному текущего профиля. Для клиента без определённого профиля — false.
+          description: Принадлежность избранному текущего пользователя. Для анонимного клиента значение false.
           example: false
         author:
           $ref: '#/components/schemas/User'
@@ -1175,6 +1162,12 @@ components:
             $ref: '#/components/schemas/Error'
     InternalError:
       description: Внутренняя ошибка сервера без раскрытия внутренних деталей.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Предложение принадлежит другому пользователю или регистрация запрошена с действующим токеном.
       content:
         application/json:
           schema:
