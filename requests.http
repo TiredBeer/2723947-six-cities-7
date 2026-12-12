@@ -1,7 +1,8 @@
 @baseUrl = http://localhost:3000
-@userId = 000000000000000000000000
+@token = replace-with-login-token
 
-POST {{baseUrl}}/users/{{userId}}/avatar
+POST {{baseUrl}}/users/avatar
+Authorization: Bearer {{token}}
 Content-Type: multipart/form-data; boundary=avatar-file
 
 --avatar-file

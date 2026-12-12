@@ -6,7 +6,7 @@ import {ValidateDto} from '../../shared/http/middleware/validate-dto.js';
 import {RequireDocument} from '../../shared/http/middleware/require-document.js';
 import {ValidateObjectId} from '../../shared/http/middleware/validate-object-id.js';
 import {OfferService} from '../offer/offer-service.interface.js';
-import {RequestAuth} from '../../shared/http/request-auth.js';
+import {RequestAuth, requireCurrentUser} from '../../shared/http/request-auth.js';
 import {CommentService} from './comment-service.interface.js';
 import {toCommentResponse} from './comment.response.js';
 import {CreateCommentBodyDto} from './dto/create-comment.dto.js';
@@ -16,23 +16,22 @@ export class CommentController extends Controller {
   constructor(
     @inject(Component.CommentService) private readonly comments: CommentService,
     @inject(Component.OfferService) offers: OfferService,
-    @inject(Component.RequestAuth) private readonly auth: RequestAuth,
+    @inject(Component.RequestAuth) auth: RequestAuth,
   ) {
     super('/offers');
     const offerId = new ValidateObjectId('offerId');
     const offerExists = new RequireDocument(offers, 'offerId', 'Предложение не найдено');
-    this.addRoute({path: '/:offerId/comments', method: 'get', middleware: [offerId, offerExists], handler: this.index});
-    this.addRoute({path: '/:offerId/comments', method: 'post', middleware: [offerId, new ValidateDto(CreateCommentBodyDto), offerExists], handler: this.create});
+    this.addRoute({path: '/:offerId/comments', method: 'get', middleware: [offerId, auth.optional, offerExists], handler: this.index});
+    this.addRoute({path: '/:offerId/comments', method: 'post', middleware: [offerId, new ValidateDto(CreateCommentBodyDto), auth.required, offerExists], handler: this.create});
   }
 
   private async index(request: Request, response: Response): Promise<void> {
-    await this.auth.optionalUser(request);
     const comments = await this.comments.findByOfferId(request.params.offerId);
     this.ok(response, comments.map((comment) => toCommentResponse(comment, request)));
   }
 
   private async create(request: Request, response: Response): Promise<void> {
-    const user = await this.auth.actor(request, response);
+    const user = requireCurrentUser(response);
     const {text, rating} = request.body as CreateCommentBodyDto;
     const comment = await this.comments.create({text, rating, offerId: request.params.offerId, authorId: user.id});
     this.created(response, toCommentResponse(comment, request));
