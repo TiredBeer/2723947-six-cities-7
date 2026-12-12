@@ -21,7 +21,7 @@ const Header = () => {
     }
   };
 
-  const RootClassName: Record<AppRoute, string> = {
+  const rootClassName: Record<AppRoute, string> = {
     [AppRoute.Root]: 'page--gray page--main',
     [AppRoute.Login]: 'page--gray page--login',
     [AppRoute.Register]: 'page--gray page--login',
@@ -33,7 +33,7 @@ const Header = () => {
   };
 
   return (
-    <div className={`page ${RootClassName[pathname]}`}>
+    <div className={`page ${rootClassName[pathname]}`}>
       <header className="header">
         <div className="container">
           <div className="header__wrapper">

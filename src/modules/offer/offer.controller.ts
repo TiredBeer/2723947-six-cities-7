@@ -25,7 +25,7 @@ export class OfferController extends Controller {
     this.addRoute({path: '/premium', method: 'get', middleware: [new ValidateDto(PremiumOfferQuery, 'query'), auth.optional], handler: this.premium});
     this.addRoute({path: '/:offerId', method: 'get', middleware: [offerId, auth.optional, offerExists], handler: this.show});
     this.addRoute({path: '/:offerId', method: 'patch', middleware: [offerId, new ValidateDto(OfferBodyDto, 'body', true), auth.required, offerExists], handler: this.update});
-    this.addRoute({path: '/:offerId', method: 'delete', middleware: [offerId, auth.required, offerExists], handler: this.delete});
+    this.addRoute({path: '/:offerId', method: 'delete', middleware: [offerId, auth.required, offerExists], handler: this.remove});
   }
 
   private async index(request: Request, response: Response): Promise<void> {
@@ -60,7 +60,7 @@ export class OfferController extends Controller {
     this.ok(response, toOfferResponse(requireDocumentResult(offer, 'Предложение не найдено'), request));
   }
 
-  private async delete(request: Request, response: Response): Promise<void> {
+  private async remove(request: Request, response: Response): Promise<void> {
     requireDocumentResult(await this.offers.deleteById(request.params.offerId, requireCurrentUser(response).id), 'Предложение не найдено');
     this.noContent(response);
   }

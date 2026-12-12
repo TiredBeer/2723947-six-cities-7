@@ -1,7 +1,7 @@
 import convict from 'convict';
 import {AppConfig} from './config.interface.js';
 
-export const configSchema: convict.Schema<AppConfig> = {
+export const CONFIG_SCHEMA: convict.Schema<AppConfig> = {
   PORT: {
     doc: 'Порт приложения',
     format: 'port',
@@ -39,16 +39,5 @@ export const configSchema: convict.Schema<AppConfig> = {
     },
     default: null,
     env: 'UPLOAD_DIRECTORY',
-  },
-  SALT: {
-    doc: 'Соль для хеширования паролей',
-    format: (value: unknown): void => {
-      if (typeof value !== 'string' || value.trim().length === 0) {
-        throw new Error('SALT должна быть непустой строкой');
-      }
-    },
-    default: null,
-    env: 'SALT',
-    sensitive: true,
   },
 };

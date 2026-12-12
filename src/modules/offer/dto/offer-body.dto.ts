@@ -20,7 +20,7 @@ class CoordinatesDto {
   public longitude!: number;
 }
 
-const imageUrl = {'require_protocol': true, protocols: ['http', 'https'], 'require_tld': false};
+const IMAGE_URL_OPTIONS = {'require_protocol': true, protocols: ['http', 'https'], 'require_tld': false};
 
 export class OfferBodyDto {
   @IsString()
@@ -38,13 +38,13 @@ export class OfferBodyDto {
   @IsIn(CITIES)
   public city!: City;
 
-  @IsUrl(imageUrl)
+  @IsUrl(IMAGE_URL_OPTIONS)
   public previewImage!: string;
 
   @IsArray()
   @ArrayMinSize(6)
   @ArrayMaxSize(6)
-  @IsUrl(imageUrl, {each: true})
+  @IsUrl(IMAGE_URL_OPTIONS, {each: true})
   public images!: string[];
 
   @IsBoolean()

@@ -14,6 +14,8 @@ const SIGNATURES = {
   'image/jpeg': Buffer.from('ffd8ff', 'hex'),
 };
 
+const parseAvatar = multer({limits: {fileSize: MAX_AVATAR_SIZE, files: 1, fields: 4}}).single('avatar');
+
 function isAvatarType(value: string): value is keyof typeof SIGNATURES {
   return value === 'image/png' || value === 'image/jpeg';
 }
@@ -27,7 +29,13 @@ export class AvatarUpload {
         next(new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Ожидается multipart/form-data'));
         return;
       }
-      multer({limits: {fileSize: MAX_AVATAR_SIZE, files: 1, fields: 4}}).single('avatar')(request, response, next);
+      parseAvatar(request, response, (error?: unknown) => {
+        if (error && !(error instanceof multer.MulterError)) {
+          next(new HttpError(StatusCodes.BAD_REQUEST, 'Некорректное multipart/form-data'));
+          return;
+        }
+        next(error);
+      });
     },
   };
 

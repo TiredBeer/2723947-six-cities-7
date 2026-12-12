@@ -1,4 +1,3 @@
-import type { History } from 'history';
 import type { AxiosInstance, AxiosError } from 'axios';
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import type { UserAuth, Offer, OfferSummary, Comment, CommentAuth, FavoriteAuth, UserRegister, NewOffer } from '../types/types';
@@ -8,7 +7,7 @@ import { Token } from '../utils';
 
 type Extra = {
   api: AxiosInstance;
-  history: History;
+  navigate: (path: string) => Promise<void>;
 };
 
 export const Action = {
@@ -50,7 +49,7 @@ export const fetchFavoriteOffers = createAsyncThunk<OfferSummary[], undefined, {
 export const fetchOffer = createAsyncThunk<Offer, Offer['id'], { extra: Extra }>(
   Action.FETCH_OFFER,
   async (id, { extra }) => {
-    const { api, history } = extra;
+    const { api, navigate } = extra;
 
     try {
       const { data } = await api.get<ApiOffer>(`${ApiRoute.Offers}/${id}`);
@@ -60,7 +59,7 @@ export const fetchOffer = createAsyncThunk<Offer, Offer['id'], { extra: Extra }>
       const axiosError = error as AxiosError;
 
       if (axiosError.response?.status === HttpCode.NotFound) {
-        history.push(AppRoute.NotFound);
+        await navigate(AppRoute.NotFound);
       }
 
       return Promise.reject(error);
@@ -70,11 +69,11 @@ export const fetchOffer = createAsyncThunk<Offer, Offer['id'], { extra: Extra }>
 export const postOffer = createAsyncThunk<Offer, NewOffer, { extra: Extra }>(
   Action.POST_OFFER,
   async (newOffer, { extra }) => {
-    const { api, history } = extra;
+    const { api, navigate } = extra;
     const { data } = await api.post<ApiOffer>(ApiRoute.Offers, {
       ...toOfferPayload(newOffer), publicationDate: new Date().toISOString(),
     });
-    history.push(`${AppRoute.Property}/${data.id}`);
+    await navigate(`${AppRoute.Property}/${data.id}`);
 
     return mapOffer(data);
   });
@@ -82,9 +81,9 @@ export const postOffer = createAsyncThunk<Offer, NewOffer, { extra: Extra }>(
 export const editOffer = createAsyncThunk<Offer, Offer, { extra: Extra }>(
   Action.EDIT_OFFER,
   async (offer, { extra }) => {
-    const { api, history } = extra;
+    const { api, navigate } = extra;
     const { data } = await api.patch<ApiOffer>(`${ApiRoute.Offers}/${offer.id}`, toOfferPayload(offer));
-    history.push(`${AppRoute.Property}/${data.id}`);
+    await navigate(`${AppRoute.Property}/${data.id}`);
 
     return mapOffer(data);
   });
@@ -92,11 +91,11 @@ export const editOffer = createAsyncThunk<Offer, Offer, { extra: Extra }>(
 export const deleteOffer = createAsyncThunk<void, string, { extra: Extra }>(
   Action.DELETE_OFFER,
   async (id, { extra, dispatch }) => {
-    const { api, history } = extra;
+    const { api, navigate } = extra;
     await api.delete(`${ApiRoute.Offers}/${id}`);
     void dispatch(fetchOffers());
     void dispatch(fetchFavoriteOffers());
-    history.push(AppRoute.Root);
+    await navigate(AppRoute.Root);
   });
 
 export const fetchPremiumOffers = createAsyncThunk<OfferSummary[], string, { extra: Extra }>(
@@ -143,14 +142,14 @@ export const fetchUserStatus = createAsyncThunk<UserAuth['email'], undefined, { 
 export const loginUser = createAsyncThunk<UserAuth['email'], UserAuth, { extra: Extra }>(
   Action.LOGIN_USER,
   async ({ email, password }, { extra, dispatch }) => {
-    const { api, history } = extra;
+    const { api, navigate } = extra;
     const { data } = await api.post<{ user: ApiUser; token: string }>(ApiRoute.Login, { email, password });
     const { token } = data;
 
     Token.save(token);
     void dispatch(fetchOffers());
     void dispatch(fetchFavoriteOffers());
-    history.push(AppRoute.Root);
+    await navigate(AppRoute.Root);
 
     return data.user.email;
   });
@@ -168,7 +167,7 @@ export const logoutUser = createAsyncThunk<void, undefined, { extra: Extra }>(
 export const registerUser = createAsyncThunk<void, UserRegister, { extra: Extra }>(
   Action.REGISTER_USER,
   async ({ email, password, name, avatar, type }, { extra }) => {
-    const { api, history } = extra;
+    const { api, navigate } = extra;
     const payload = new FormData();
     for (const [field, value] of Object.entries({email, password, name, type})) {
       payload.set(field, value);
@@ -177,7 +176,7 @@ export const registerUser = createAsyncThunk<void, UserRegister, { extra: Extra 
       payload.set('avatar', avatar);
     }
     await api.post<ApiUser>(ApiRoute.Register, payload);
-    history.push(AppRoute.Login);
+    await navigate(AppRoute.Login);
   });
 
 
@@ -195,7 +194,7 @@ export const postFavorite = createAsyncThunk<
   FavoriteAuth,
   { extra: Extra }
 >(Action.POST_FAVORITE, async (id, { extra }) => {
-  const { api, history } = extra;
+  const { api, navigate } = extra;
 
   try {
     const { data } = await api.put<ApiOffer>(
@@ -207,7 +206,7 @@ export const postFavorite = createAsyncThunk<
     const axiosError = error as AxiosError;
 
     if (axiosError.response?.status === HttpCode.NoAuth) {
-      history.push(AppRoute.Login);
+      await navigate(AppRoute.Login);
     }
 
     return Promise.reject(error);
@@ -219,7 +218,7 @@ export const deleteFavorite = createAsyncThunk<
   FavoriteAuth,
   { extra: Extra }
 >(Action.DELETE_FAVORITE, async (id, { extra }) => {
-  const { api, history } = extra;
+  const { api, navigate } = extra;
 
   try {
     const { data } = await api.delete<ApiOffer>(
@@ -231,7 +230,7 @@ export const deleteFavorite = createAsyncThunk<
     const axiosError = error as AxiosError;
 
     if (axiosError.response?.status === HttpCode.NoAuth) {
-      history.push(AppRoute.Login);
+      await navigate(AppRoute.Login);
     }
 
     return Promise.reject(error);

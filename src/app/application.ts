@@ -12,7 +12,7 @@ import {ExceptionFilter} from '../shared/http/exception-filter.js';
 import {HttpError} from '../shared/http/http-error.js';
 import {Logger} from '../shared/logger/logger.interface.js';
 
-const defaultAvatar = fileURLToPath(new URL('../../markup/img/avatar-max.jpg', import.meta.url));
+const DEFAULT_AVATAR = fileURLToPath(new URL('../../markup/img/avatar-max.jpg', import.meta.url));
 
 @injectable()
 export class Application {
@@ -35,7 +35,7 @@ export class Application {
     this.app.use(cors({origin: this.config.get('CORS_ORIGIN')}));
     this.app.use(express.json());
     this.app.get('/static/avatars/default-avatar.jpg', (_request, response) => {
-      response.sendFile(defaultAvatar);
+      response.sendFile(DEFAULT_AVATAR);
     });
     this.app.use('/static/avatars', express.static(this.config.get('UPLOAD_DIRECTORY'), {index: false, setHeaders: (response) => {
       response.setHeader('X-Content-Type-Options', 'nosniff');

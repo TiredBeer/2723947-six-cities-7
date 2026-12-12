@@ -21,7 +21,7 @@ export class FavoriteController extends Controller {
     const offerExists = new RequireDocument(offers, 'offerId', 'Предложение не найдено');
     this.addRoute({path: '/favorites', method: 'get', middleware: [auth.required], handler: this.index});
     this.addRoute({path: '/:offerId/favorite', method: 'put', middleware: [offerId, auth.required, offerExists], handler: this.create});
-    this.addRoute({path: '/:offerId/favorite', method: 'delete', middleware: [offerId, auth.required, offerExists], handler: this.delete});
+    this.addRoute({path: '/:offerId/favorite', method: 'delete', middleware: [offerId, auth.required, offerExists], handler: this.remove});
   }
 
   private async index(_request: Request, response: Response): Promise<void> {
@@ -35,7 +35,7 @@ export class FavoriteController extends Controller {
     this.ok(response, toOfferResponse(offer, request));
   }
 
-  private async delete(request: Request, response: Response): Promise<void> {
+  private async remove(request: Request, response: Response): Promise<void> {
     const user = requireCurrentUser(response);
     const offer = await this.favorites.remove(user.id, request.params.offerId);
     this.ok(response, toOfferResponse(offer, request));
