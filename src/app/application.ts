@@ -1,5 +1,6 @@
 import type {Server} from 'node:http';
 import {fileURLToPath} from 'node:url';
+import cors from 'cors';
 import express from 'express';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
@@ -31,6 +32,7 @@ export class Application {
 
   private registerMiddleware(): void {
     this.app.disable('x-powered-by');
+    this.app.use(cors({origin: this.config.get('CORS_ORIGIN')}));
     this.app.use(express.json());
     this.app.get('/static/avatars/default-avatar.jpg', (_request, response) => {
       response.sendFile(defaultAvatar);
