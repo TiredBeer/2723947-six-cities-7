@@ -49,6 +49,10 @@ export class DefaultOfferService implements OfferService {
     return offers.map((offer) => ({...offer, isFavorite: favorites.has(offer._id.toString())}));
   }
 
+  public async exists(id: string): Promise<boolean> {
+    return Boolean(await this.model.exists({_id: id}));
+  }
+
   public async findById(id: string, userId?: string): Promise<OfferView | null> {
     const offer = await this.model.findById(id).populate<{author: PublicUser}>({path: 'author', select: PUBLIC_USER_FIELDS}).lean().exec();
     if (!offer) {

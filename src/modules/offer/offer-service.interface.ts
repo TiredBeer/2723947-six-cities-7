@@ -4,6 +4,7 @@ import {UpdateOfferDto} from './dto/update-offer.dto.js';
 import {OfferSummary, OfferView} from './offer-view.js';
 
 export interface OfferService {
+  exists(id: string): Promise<boolean>;
   findById(id: string, userId?: string): Promise<OfferView | null>;
   find(limit?: number, userId?: string): Promise<OfferSummary[]>;
   findPremium(city: City, userId?: string): Promise<OfferSummary[]>;

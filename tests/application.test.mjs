@@ -12,7 +12,7 @@ import {createConnection} from 'mongoose';
 
 const entry = fileURLToPath(new URL('../dist/main.js', import.meta.url));
 const loopback = ['127', '0', '0', '1'].join('.');
-const valid = {PORT: '3000', MONGODB_URI: `mongodb://${loopback}:27017/six-cities`, SALT: 'test-secret-salt'};
+const valid = {PORT: '3000', MONGODB_URI: `mongodb://${loopback}:27017/six-cities`, SALT: 'test-secret-salt', UPLOAD_DIRECTORY: 'files/avatars'};
 
 function environment(overrides) {
   const env = {...process.env};
@@ -58,7 +58,7 @@ test('Express implements the offer, favorite and user routes against MongoDB', {
   let exited;
   let output = '';
   try {
-    await writeFile(join(cwd, '.env'), `PORT=65535\nMONGODB_URI=${uri}\nSALT=${valid.SALT}\n`);
+    await writeFile(join(cwd, '.env'), `PORT=65535\nMONGODB_URI=${uri}\nSALT=${valid.SALT}\nUPLOAD_DIRECTORY=${valid.UPLOAD_DIRECTORY}\n`);
     child = spawn(process.execPath, [entry], {cwd, env: environment({PORT: '0'}), stdio: ['ignore', 'pipe', 'pipe']});
     exited = once(child, 'exit');
     child.stderr.on('data', (data) => { output += data; });
@@ -123,6 +123,16 @@ test('Express implements the offer, favorite and user routes against MongoDB', {
     const uploaded = await fetch(guest.avatarPath);
     assert.equal(uploaded.headers.get('Content-Type'), 'image/png');
     assert.ok((await uploaded.arrayBuffer()).byteLength > 0);
+    const avatarForm = registration(guest.email, true);
+    for (const field of ['name', 'email', 'password', 'type']) {
+      avatarForm.delete(field);
+    }
+    await request('/users/invalid/avatar', 400, {method: 'POST', form: avatarForm});
+    await request('/users/000000000000000000000000/avatar', 404, {method: 'POST', form: avatarForm});
+    const updatedAvatar = await request(`/users/${host.id}/avatar`, 200, {method: 'POST', form: avatarForm});
+    assert.notEqual(updatedAvatar.avatarPath, host.avatarPath);
+    assert.equal((await fetch(updatedAvatar.avatarPath)).status, 200);
+
 
     const login = (address, status = 200, password = 'test1234') =>
       request('/users/login', status, {method: 'POST', data: {email: address, password}});
